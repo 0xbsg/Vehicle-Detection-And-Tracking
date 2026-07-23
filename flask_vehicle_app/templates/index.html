@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ITS Vision Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+  <main class="container">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-icon" aria-hidden="true"></div>
+        <div>
+          <div class="brand-title">ITS Vision Studio</div>
+          <div class="brand-subtitle">Intelligent Transport System</div>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Sections">
+        <span class="tab active">Detection</span>
+        <!-- <span class="tab">Analytics</span>
+        <span class="tab">Tracking</span>
+        <span class="tab">Settings</span> -->
+      </nav>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">YOLOv26 · Real-time Inference</p>
+      <h1>Vehicle detection &amp; speed analysis</h1>
+      <p class="subtitle">
+        Upload traffic images or video to run detection, counting, and speed estimation using your trained model.
+      </p>
+      <div class="class-pills">
+        <span class="class-pill truck">Truck</span>
+        <span class="class-pill car">Car</span>
+        <span class="class-pill van">Van</span>
+        <span class="class-pill bus">Bus</span>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat-card">
+        <p class="stat-label">Model</p>
+        <h3>YOLO-26-m</h3>
+        <p class="stat-caption">best_copy.pt loaded</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Classes</p>
+        <h3>4</h3>
+        <p class="stat-caption">truck · car · van · bus</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">mAP@0.5</p>
+        <h3>0.95</h3>
+        <p class="stat-caption">val set performance</p>
+      </article>
+      <article class="stat-card">
+        <p class="stat-label">Input Size</p>
+        <h3>640</h3>
+        <p class="stat-caption">px · letterbox resize</p>
+      </article>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <section class="alerts">
+          {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </section>
+      {% endif %}
+    {% endwith %}
+
+    <section class="tool-grid">
+      <article class="tool-card counter">
+        <span class="badge success">Vehicle counter</span>
+        <h2>Detect &amp; count</h2>
+        <p class="card-copy">Accepts image or video. Returns annotated output with per-class bounding boxes and counts.</p>
+        <form action="{{ url_for('vehicle_counter') }}" method="post" enctype="multipart/form-data" class="upload-form">
+          <label class="dropzone" for="vehicle_counter_file" id="counter_dropzone">
+            <input id="vehicle_counter_file" name="vehicle_counter_file" type="file" accept=".jpg,.jpeg,.png,.bmp,.webp,.mp4,.mov,.avi,.mkv,.m4v" required>
+            <span class="drop-main">Click to upload <em>or drag and drop</em></span>
+            <span class="drop-hint">JPG, PNG, MP4 · max 1 GB</span>
+            <span class="drop-file" id="counter_file_name"></span>
+          </label>
+          <button type="submit" id="counter_submit" disabled>Run vehicle counter</button>
+        </form>
+
+        <div class="outputs-block">
+          <h4>Outputs</h4>
+          <ul>
+            <li>Annotated image / video</li>
+            <li>Per-class vehicle counts</li>
+            <li>Confidence scores</li>
+          </ul>
+        </div>
+
+        {% if counter_result %}
+        <div class="result-block">
+          <h3>Counter Result</h3>
+          {% if counter_result.preview_type == 'image' %}
+            <img src="{{ counter_result.output_url }}" alt="Vehicle counter output" class="preview-image">
+          {% else %}
+            <video class="preview-video" controls preload="metadata">
+              <source src="{{ counter_result.output_url }}" type="video/mp4">
+            </video>
+          {% endif %}
+          <!-- Result metadata intentionally hidden for cleaner UI -->
+        </div>
+        {% endif %}
+      </article>
+
+      <article class="tool-card speed">
+        <span class="badge info">Speed estimator</span>
+        <h2>Track &amp; estimate speed</h2>
+        <p class="card-copy">Accepts video input. Tracks objects and overlays estimated speed per confirmed track.</p>
+        <form action="{{ url_for('speed_estimator') }}" method="post" enctype="multipart/form-data" class="upload-form">
+          <label class="dropzone" for="speed_estimator_file" id="speed_dropzone">
+            <input id="speed_estimator_file" name="speed_estimator_file" type="file" accept=".mp4,.mov,.avi,.mkv,.m4v" required>
+            <span class="drop-main">Click to upload <em>or drag and drop</em></span>
+            <span class="drop-hint">MP4, AVI, MOV · video only</span>
+            <span class="drop-file" id="speed_file_name"></span>
+          </label>
+          <button type="submit" id="speed_submit" disabled>Run speed estimator</button>
+        </form>
+
+        <div class="outputs-block">
+          <h4>Outputs</h4>
+          <ul>
+            <li>Track IDs + trajectories</li>
+            <li>Speed overlay (km/h)</li>
+            <li>Lane-level analytics ready</li>
+          </ul>
+        </div>
+
+        {% if speed_result %}
+        <div class="result-block">
+          <h3>Speed Result</h3>
+          <video class="preview-video" controls preload="metadata">
+            <source src="{{ speed_result.output_url }}" type="video/mp4">
+          </video>
+          <!-- Result metadata intentionally hidden for cleaner UI -->
+        </div>
+        {% endif %}
+      </article>
+    </section>
+
+    <section class="status-card">
+      <div>
+        <p class="status-title">best_copy.pt</p>
+        <p class="status-sub">YOLOv26 · 4 classes · weights loaded</p>
+      </div>
+      <p class="status-ready">Ready</p>
+    </section>
+  </main>
+
+  <script>
+    const wireUpload = (inputId, buttonId, fileNameId, zoneId) => {
+      const input = document.getElementById(inputId);
+      const button = document.getElementById(buttonId);
+      const fileName = document.getElementById(fileNameId);
+      const zone = document.getElementById(zoneId);
+      if (!input || !button || !fileName || !zone) {
+        return;
+      }
+
+      const renderState = () => {
+        const hasFile = input.files && input.files.length > 0;
+        button.disabled = !hasFile;
+        fileName.textContent = hasFile ? input.files[0].name : "";
+      };
+
+      input.addEventListener("change", renderState);
+      zone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        zone.classList.add("dragging");
+      });
+      zone.addEventListener("dragleave", () => zone.classList.remove("dragging"));
+      zone.addEventListener("drop", () => zone.classList.remove("dragging"));
+      renderState();
+    };
+
+    wireUpload("vehicle_counter_file", "counter_submit", "counter_file_name", "counter_dropzone");
+    wireUpload("speed_estimator_file", "speed_submit", "speed_file_name", "speed_dropzone");
+  </script>
+</body>
+</html>
